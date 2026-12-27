@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PH Remote &amp; Ops Helper</title>
+    <meta
+      name="description"
+      content="Local-first PHT timezone converter, Philippine holiday SLA calculator, and shift rate helper for remote workers and operations analysts."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <p class="eyebrow">Local-first · Asia/Manila</p>
+        <h1>PH Remote &amp; Ops Helper</h1>
+        <p class="lede">
+          Everyday tools for Philippines-based remote workers and operations analysts.
+        </p>
+      </div>
+      <div class="clock-card" aria-live="polite">
+        <p class="clock-label">Manila now</p>
+        <p id="manila-clock" class="clock-time">--:--:--</p>
+        <p id="manila-date" class="clock-date">Loading PHT…</p>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Tools">
+      <button class="tab is-active" data-tab="timezone" type="button">Timezone &amp; overlap</button>
+      <button class="tab" data-tab="sla" type="button">Holiday SLA</button>
+      <button class="tab" data-tab="pay" type="button">Shift &amp; rates</button>
+    </nav>
+
+    <main>
+      <section id="panel-timezone" class="panel is-active" aria-labelledby="tz-heading">
+        <div class="panel-head">
+          <h2 id="tz-heading">PHT Timezone Converter &amp; Overlap Planner</h2>
+          <p>
+            Convert a Manila wall time across US, UK, Europe, Singapore, and UTC.
+            Offsets follow daylight saving time through the browser clock.
+          </p>
+        </div>
+
+        <div class="grid two">
+          <form id="tz-form" class="card" novalidate>
+            <label>
+              Date in Manila
+              <input id="tz-date" type="date" required />
+            </label>
+            <label>
+              Time in Manila
+              <input id="tz-time" type="time" required />
+            </label>
+            <label>
+              Meeting-time slider <span id="slider-label">09:00 PHT</span>
+              <input id="tz-slider" type="range" min="0" max="23" step="1" value="9" />
+            </label>
+            <div class="row">
+              <button type="submit" class="btn primary">Convert</button>
+              <button type="button" id="tz-now" class="btn">Use live PHT</button>
+            </div>
+          </form>
+
+          <div class="card">
+            <h3>Work-hour overlap</h3>
+            <label>
+              Counterpart zone
+              <select id="overlap-zone">
+                <option value="et">US Eastern</option>
+                <option value="ct">US Central</option>
+                <option value="pt">US Pacific</option>
+                <option value="uk">UK / London</option>
+                <option value="cet">Central Europe</option>
+                <option value="sgt">Singapore</option>
+                <option value="utc">UTC</option>
+              </select>
+            </label>
+            <div class="row compact">
+              <label>Manila window <input id="manila-start" type="number" min="0" max="23" value="9" /></label>
+              <label>to <input id="manila-end" type="number" min="1" max="24" value="18" /></label>
+            </div>
+            <div class="row compact">
+              <label>Other window <input id="other-start" type="number" min="0" max="23" value="9" /></label>
+              <label>to <input id="other-end" type="number" min="1" max="24" value="18" /></label>
+            </div>
+            <div class="chips">
+              <button type="button" class="chip" id="preset-day">Day shift 09–18 PHT</button>
+              <button type="button" class="chip" id="preset-night">US night shift 21–06 PHT</button>
+            </div>
+            <p class="fineprint">Windows may wrap midnight. End hour is exclusive. US daytime usually overlaps a Manila night shift, not 09:00–18:00 PHT.</p>
+            <p id="overlap-label" class="result-line">Calculating overlap…</p>
+            <div id="overlap-bar" class="overlap-bar" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Converted times</h3>
+            <button type="button" id="copy-invite" class="btn">Copy invite line</button>
+          </div>
+          <p id="invite-line" class="invite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Zone</th>
+                  <th>Local time</th>
+                  <th>Offset</th>
+                  <th>DST</th>
+                </tr>
+              </thead>
+              <tbody id="tz-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-sla" class="panel" aria-labelledby="sla-heading">
+        <div class="panel-head">
+          <h2 id="sla-heading">PH-Holiday SLA &amp; Business-Day Calculator</h2>
+          <p>
+            Count forward N business days from a start date. Weekends and selected
+            Philippine holidays are skipped. Start date is day 0.
+          </p>
+        </div>
+
+        <div class="grid two">
+          <form id="sla-form" class="card" novalidate>
+            <label>
+              Start date
+              <input id="sla-start" type="date" required />
+            </label>
+            <label>
+              Business days
+              <input id="sla-days" type="number" min="0" step="1" value="5" required />
+            </label>
+            <div class="chips">
+              <button type="button" class="chip" data-days="3">3 days</button>
+              <button type="button" class="chip" data-days="5">5 days</button>
+              <button type="button" class="chip" data-days="10">10 days</button>
+            </div>
+            <fieldset>
+              <legend>Holiday coverage</legend>
+              <label class="inline">
+                <input type="radio" name="holiday-mode" value="all" checked />
+                Regular + special non-working holidays
+              </label>
+              <label class="inline">
+                <input type="radio" name="holiday-mode" value="regular" />
+                Regular holidays only
+              </label>
+            </fieldset>
+            <div class="row">
+              <button type="submit" class="btn primary">Calculate due date</button>
+              <button type="button" id="copy-sla" class="btn">Copy summary</button>
+            </div>
+          </form>
+
+          <div class="card">
+            <h3>Due date</h3>
+            <p id="sla-due" class="due">—</p>
+            <p id="sla-meta" class="muted"></p>
+            <ul id="sla-skips" class="skip-list"></ul>
+            <p class="fineprint">
+              Holiday table covers 2026–2027 proclamations. 2027 Eid dates are
+              tentative until a separate proclamation is issued. EDSA anniversary
+              is treated as a working day.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>2026–2027 holiday table</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Weekday</th>
+                  <th>Holiday</th>
+                  <th>Type</th>
+                </tr>
+              </thead>
+              <tbody id="holiday-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-pay" class="panel" aria-labelledby="pay-heading">
+        <div class="panel-head">
+          <h2 id="pay-heading">Shift, Overtime &amp; Rate Calculator</h2>
+          <p>
+            Convert hourly or monthly rates in USD or PHP, then add overtime and
+            the 10% Philippine night differential.
+          </p>
+        </div>
+
+        <form id="pay-form" class="card" novalidate>
+          <div class="grid three">
+            <label>
+              Rate amount
+              <input id="pay-amount" type="number" min="0.01" step="0.01" value="10" required />
+            </label>
+            <label>
+              Rate type
+              <select id="pay-type">
+                <option value="hourly">Hourly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </label>
+            <label>
+              Currency
+              <select id="pay-currency">
+                <option value="USD">USD</option>
+                <option value="PHP">PHP</option>
+              </select>
+            </label>
+            <label>
+              Exchange rate (PHP per 1 USD)
+              <input id="pay-fx" type="number" min="0.01" step="0.01" value="58" required />
+            </label>
+            <label>
+              Hours per day
+              <input id="pay-hpd" type="number" min="1" step="0.25" value="8" required />
+            </label>
+            <label>
+              Days per week
+              <input id="pay-dpw" type="number" min="1" step="1" value="5" required />
+            </label>
+            <label>
+              Days per month
+              <input id="pay-dpm" type="number" min="1" step="1" value="22" required />
+            </label>
+            <label>
+              Regular hours this shift
+              <input id="pay-regular" type="number" min="0" step="0.25" value="8" required />
+            </label>
+            <label>
+              Overtime hours
+              <input id="pay-ot" type="number" min="0" step="0.25" value="0" />
+            </label>
+            <label>
+              Overtime multiplier
+              <input id="pay-mult" type="number" min="1" step="0.05" value="1.25" />
+            </label>
+            <label>
+              Night hours (10 PM–6 AM)
+              <input id="pay-night" type="number" min="0" step="0.25" value="0" />
+            </label>
+            <label>
+              Of which night OT hours
+              <input id="pay-night-ot" type="number" min="0" step="0.25" value="0" />
+            </label>
+            <label>
+              Night differential
+              <input id="pay-nd" type="number" min="0" step="0.01" value="0.10" />
+            </label>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" data-mult="1.25">OT 1.25×</button>
+            <button type="button" class="chip" data-mult="1.3">OT 1.30×</button>
+          </div>
+          <div class="row">
+            <button type="submit" class="btn primary">Calculate pay</button>
+            <button type="button" id="copy-pay" class="btn">Copy summary</button>
+          </div>
+        </form>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>Rate equivalents</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>USD</th>
+                    <th>PHP</th>
+                  </tr>
+                </thead>
+                <tbody id="rate-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Shift total</h3>
+            <p id="pay-total" class="due">—</p>
+            <ul id="pay-breakdown" class="skip-list"></ul>
+            <pre id="pay-summary" class="summary"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Runs entirely in your browser. No accounts, no network calls, no dependencies.</p>
+    </footer>
+
+    <div id="toast" class="toast" hidden>Copied</div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
